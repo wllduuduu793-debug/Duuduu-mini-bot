@@ -1,19 +1,26 @@
-import makeWASocket, { useMultiFileAuthState } from "@adiwajshing/baileys";
+import makeWASocket, { useMultiFileAuthState } from "@whiskeysockets/baileys";
 import qrcode from "qrcode-terminal";
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState("session");
 
   const sock = makeWASocket({
-    auth: state
+    auth: state,
+    printQRInTerminal: false
   });
 
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", (update) => {
-    const { qr } = update;
+    const { qr, connection } = update;
+
     if (qr) {
+      console.log("Scan QR:");
       qrcode.generate(qr, { small: true });
+    }
+
+    if (connection === "open") {
+      console.log("✅ Bot connected");
     }
   });
 
@@ -24,7 +31,9 @@ async function startBot() {
     const text = msg.message.conversation || "";
 
     if (text === "hi") {
-      await sock.sendMessage(msg.key.remoteJid, { text: "Hello 🔥 Levanter working!" });
+      await sock.sendMessage(msg.key.remoteJid, {
+        text: "Hello 🔥 Bot working!"
+      });
     }
   });
 }
